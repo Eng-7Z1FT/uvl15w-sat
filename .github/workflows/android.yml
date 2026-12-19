@@ -1,16 +1,26 @@
 name: Android APK
 
+# Private app: no public release. Build only by hand (Actions > Android APK > Run workflow).
+# The APK is kept as a short-lived run artifact for the owner, never published in Releases.
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['.github/workflows/android.yml']
 
 permissions:
   contents: write
 
 jobs:
+  unpublish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove the public APK release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete app-latest --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || echo "no release to remove"
   apk:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,12 +59,4 @@ jobs:
         with:
           name: uvl15w-sat-apk
           path: uvl15w-sat.apk
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: app-latest
-          name: UVL-15W سات (آخر نسخة)
-          body: |
-            تطبيق أندرويد لـ UVL-15W سات من 7Z1FT. نزّل uvl15w-sat.apk وثبّته.
-            التطبيق يتصل بالجهاز بنفسه: البلوتوث العادي للذاكرة، وبلوتوث الكلاسيك (SPP) للتتبع وAPRS.
-          files: uvl15w-sat.apk
-          make_latest: true
+          retention-days: 1
